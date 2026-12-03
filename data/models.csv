@@ -1,0 +1,4 @@
+model,example_players,orbit,spectrum,phones,available_today,status_nov_2026
+Carrier spectrum,SpaceX Starlink + T-Mobile and other carriers,Low Earth orbit (a few hundred km),Leased from the partner carrier (FCC SCS in the US),Many recent LTE phones,"Texts, photos, selected apps, WhatsApp calls",Live in many markets
+Big-antenna broadband,"AST SpaceMobile + AT&T, Verizon, Vodafone, Rakuten",Low Earth orbit (very large antennas),Partner carriers' spectrum,Unmodified smartphones,"Voice, video and data demos",Not commercially on sale
+Satellite spectrum,"Skylo (Pixel, Samsung, Verizon); Apple + Globalstar",Geostationary ~36000 km (Skylo) or LEO (Globalstar),Licensed mobile-satellite (MSS) bands,"Satellite-ready chips: Pixel 9+, Galaxy S26, iPhone 14+",Emergency SOS and texting,Live on selected phones

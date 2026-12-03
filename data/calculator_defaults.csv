@@ -1,0 +1,7 @@
+input,default,unit,note
+Mobile subscribers,10,millions,Illustrative sample operator
+Share who pay for satellite,5,%,Attach rate of a paid add-on
+Monthly add-on price,5,USD,Price of the satellite add-on
+Monthly ARPU,20,USD,Average revenue per user
+Monthly churn reduction among users who have it,0.1,percentage points,Retention benefit
+"Share of base that has it, paid or free",30,%,Includes bundled plans

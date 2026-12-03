@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direct-to-Cell, Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear engineer's explainer for business readers; plain words, dated facts.
+   IDEA: a link diagram from a network planning deck: phone, satellite, gateway, core.
+   PICTURE: a large night-sky diagram whose labels and orbit change with the three models.
+   COLOUR and TYPE: night sky #0b1a30, signal teal #3ad1c2, Gabriel's navy #1F3A5F on white; Inter.
+   LAYOUT: title, the diagram band with model tabs, then why-it's-hard, comparison, timeline, carrier view, sources. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--ink:light-dark(#15202c,#e7edf4);--mut:light-dark(#5b6a7a,#9aa8b8);--line:light-dark(#e2e7ed,#243243);--soft:light-dark(#f3f6f9,#152030);--navy:light-dark(#1F3A5F,#8fb3e0);--sky:#0b1a30;--sig:#3ad1c2;--amb:#E9A23B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.06;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+.by{font-size:14px;color:var(--mut);margin:0 0 14px}
+.lede{font-size:18px;color:var(--mut);max-width:72ch;margin:0}
+.sky{background:var(--sky);color:#e9f1fb}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tabs button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid #2c4466;background:transparent;color:#cfe0f5;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--sig);color:#062027;border-color:var(--sig)}
+.tabs button:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:center}
+.fig{position:relative;aspect-ratio:16/10;width:100%}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.facts{background:#10233f;border:1px solid #20395c;border-radius:16px;padding:18px 20px}
+.facts h3{color:#fff;font-size:20px;margin-bottom:4px}
+.facts .who{color:var(--sig);font-weight:600;font-size:14px;margin:0 0 12px}
+.facts dl{margin:0;display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px 12px;font-size:14px}
+.facts dt{color:#8fa6c4}.facts dd{margin:0;color:#e9f1fb}
+.beam{stroke-dasharray:8 10;animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-36}}
+@media(prefers-reduced-motion:reduce){.beam{animation:none}}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--soft);border-radius:14px;padding:16px 18px}
+.card p{margin:0;font-size:15px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td:first-child{font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.live{background:color-mix(in srgb,var(--sig) 22%,transparent);color:light-dark(#0b6d63,#7fe6da)}
+.soon{background:color-mix(in srgb,var(--amb) 25%,transparent);color:light-dark(#8a5a07,#f3c470)}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 16px 22px}
+.tl li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--navy)}
+.tl li.f::before{background:var(--bg);border:2px solid var(--navy)}
+.tl b{display:inline-block;min-width:7.5em;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+ul{padding-left:20px;margin:8px 0}li{margin:6px 0}
+.src li{font-size:14px}.src a,.cols a{color:var(--navy)}
+.note{font-size:14px;color:var(--mut)}
+.alt{background:var(--soft)}.alt .card{background:var(--bg)}
+@media(max-width:900px){.stage{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid4,.cols{grid-template-columns:1fr}.fig{aspect-ratio:4/3}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
+.sub{color:var(--mut);font-size:15px;margin:0 0 16px;max-width:75ch}
+.mk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:start}
+.mkchart h3,.trendgrid h3,.calc h3{font-size:16px;margin:0 0 10px}
+.gr{display:grid;grid-template-columns:110px minmax(0,1fr) 56px;align-items:center;gap:10px;height:34px;font-size:14px}
+.gr .t{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
+.gr .t i{position:absolute;left:0;top:0;bottom:0;background:var(--navy);border-radius:7px}
+.gr .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sg,.o{background:var(--soft);border-radius:14px;padding:14px 16px}
+.alt .o,.alt .sg{background:var(--bg)}
+.sg h3,.o h3{font-size:16px;margin:0 0 6px}.sg p{margin:0;font-size:14.5px;color:var(--mut)}
+.o ul{margin:0;padding-left:18px;font-size:14.5px;color:var(--mut)}
+.kp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:6px 0 22px}
+.kpi{background:var(--bg);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.15}.kpi span{font-size:14px;color:var(--mut)}
+.trendgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.fig2{position:relative;height:280px}.fig2 svg{position:absolute;inset:0;width:100%;height:100%}
+.oc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:26px;border:1px solid var(--line);border-radius:16px;padding:20px}
+.calc label{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:12px;font-size:14px;margin:8px 0}
+.calc input{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right;width:100%}
+.calc input:focus-visible{outline:3px solid var(--sig);outline-offset:1px}
+.out{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.out div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.out span{color:var(--mut);font-size:14px}.out b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.out .tot b{font-size:clamp(30px,4vw,40px);color:var(--navy)}
+@media(max-width:900px){.mk,.trendgrid,.calc{grid-template-columns:1fr}.oc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.seg,.oc,.kp3{grid-template-columns:1fr}.calc label{grid-template-columns:minmax(0,1fr) 96px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <p class="by">Gabriel Alcedo · Explainer · Status as of November 2026</p>
+  <h1>Direct-to-cell, explained: when the cell tower is in space</h1>
+  <p class="lede">Satellites can now talk to the ordinary phone in your pocket. There are three ways to do it, and each makes a different deal with carriers, spectrum owners and phone makers. Here's how they work, who they serve, how fast the market is growing, and where mobile operators make money from it.</p>
+</div></section>
+
+<section class="band sky"><div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Direct-to-cell models">
+    <button role="tab" id="t0" aria-selected="true" data-i="0">Carrier spectrum</button>
+    <button role="tab" id="t1" aria-selected="false" data-i="1">Big-antenna broadband</button>
+    <button role="tab" id="t2" aria-selected="false" data-i="2">Satellite spectrum</button>
+  </div>
+  <div class="stage">
+    <div class="fig" role="img" aria-label="Diagram: a phone with no tower signal connects to a satellite, which relays through a ground gateway to the carrier's core network and the internet">
+      <svg viewBox="0 0 800 500" aria-hidden="true">
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3ad1c2" stop-opacity=".35"/><stop offset="1" stop-color="#3ad1c2" stop-opacity="0"/></radialGradient>
+          <linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173a63"/><stop offset="1" stop-color="#0b1a30"/></linearGradient>
+        </defs>
+        <g fill="#cfe0f5" opacity=".5"><circle cx="60" cy="40" r="1.2"/><circle cx="210" cy="90" r="1"/><circle cx="330" cy="30" r="1.4"/><circle cx="520" cy="70" r="1"/><circle cx="700" cy="40" r="1.3"/><circle cx="760" cy="150" r="1"/><circle cx="110" cy="170" r="1"/><circle cx="640" cy="200" r="1.1"/></g>
+        <path id="orbit" d="M40 150 Q400 40 760 150" fill="none" stroke="#2c4466" stroke-width="2" stroke-dasharray="3 8"/>
+        <text id="orbitLbl" x="760" y="178" text-anchor="end" font-size="17" fill="#8fa6c4">Low Earth orbit · a few hundred km</text>
+        <path d="M-20 430 Q400 360 820 430 L820 520 L-20 520 Z" fill="url(#earth)"/>
+        <path d="M-20 430 Q400 360 820 430" fill="none" stroke="#3ad1c2" stroke-opacity=".35" stroke-width="2"/>
+        <!-- satellite -->
+        <g id="sat" transform="translate(400 108)">
+          <circle r="70" fill="url(#glow)"/>
+          <rect id="panelL" x="-78" y="-12" width="56" height="24" rx="3" fill="#2a9d8f"/>
+          <rect id="panelR" x="22" y="-12" width="56" height="24" rx="3" fill="#2a9d8f"/>
+          <rect x="-18" y="-18" width="36" height="36" rx="6" fill="#e9f1fb"/>
+          <rect x="-8" y="18" width="16" height="10" rx="2" fill="#8fa6c4"/>
+        </g>
+        <text id="satLbl" x="400" y="58" text-anchor="middle" font-size="21" font-weight="700" fill="#ffffff">Satellite = cell tower in space</text>
+        <!-- beams -->
+        <path class="beam" d="M392 140 L170 352" stroke="#3ad1c2" stroke-width="4" fill="none"/>
+        <path class="beam" d="M410 140 L600 344" stroke="#E9A23B" stroke-width="4" fill="none"/>
+        <!-- phone -->
+        <g transform="translate(150 350)">
+          <rect x="0" y="0" width="38" height="66" rx="8" fill="#e9f1fb"/>
+          <rect x="4" y="8" width="30" height="48" rx="3" fill="#3ad1c2"/>
+        </g>
+        <text x="169" y="452" text-anchor="middle" font-size="19" font-weight="600" fill="#ffffff">Ordinary phone</text>
+        <text id="phoneLbl" x="169" y="476" text-anchor="middle" font-size="16" fill="#8fa6c4">no satellite hardware</text>
+        <!-- dead tower -->
+        <g transform="translate(64 330)" opacity=".7">
+          <path d="M-14 62 L0 -10 L14 62" fill="none" stroke="#5b7394" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M-10 -26 L10 -6 M10 -26 L-10 -6" stroke="#ff7a6b" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <text x="64" y="290" text-anchor="middle" font-size="16" fill="#8fa6c4">out of range</text>
+        <!-- gateway + core -->
+        <g transform="translate(600 352)">
+          <path d="M-22 30 L22 30 L10 4 L-10 4 Z" fill="#5b7394"/>
+          <path d="M-26 -2 Q0 -34 26 -2" fill="none" stroke="#e9f1fb" stroke-width="5"/>
+        </g>
+        <text x="600" y="410" text-anchor="middle" font-size="19" font-weight="600" fill="#ffffff">Ground gateway</text>
+        <path class="beam" d="M640 372 L700 372" stroke="#8fa6c4" stroke-width="3" fill="none"/>
+        <rect x="700" y="346" width="84" height="54" rx="10" fill="#1F3A5F" stroke="#3ad1c2" stroke-opacity=".6"/>
+        <text x="742" y="370" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Carrier</text>
+        <text x="742" y="388" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">core</text>
+        <text id="specLbl" x="250" y="214" text-anchor="middle" font-size="18" font-weight="600" fill="#3ad1c2" transform="rotate(-44 250 214)">carrier's own spectrum</text>
+      </svg>
+    </div>
+    <div class="facts" aria-live="polite">
+      <h3 id="fT"></h3>
+      <p class="who" id="fW"></p>
+      <dl id="fD"></dl>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Why this is hard</h2>
+  <div class="grid4">
+    <div class="card"><h3>Distance</h3><p>A phone's tiny antenna was built to reach a tower a few kilometers away. A satellite is hundreds of kilometers up, or about 36,000 km in geostationary orbit, so every bit of signal counts.</p></div>
+    <div class="card"><h3>Motion</h3><p>Low-orbit satellites cross the sky in minutes at roughly 7.5 km/s. The network must correct for Doppler shift and hand phones from one satellite to the next.</p></div>
+    <div class="card"><h3>Big cells, shared capacity</h3><p>One satellite beam covers a huge area and everyone in it shares the capacity. That's why services start with texts and selected apps before full broadband.</p></div>
+    <div class="card"><h3>Spectrum and rules</h3><p>The satellite needs radio spectrum and a regulator's approval. In the US, the FCC created the "Supplemental Coverage from Space" framework in March 2024 to let carriers lease their spectrum to satellite partners.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>The three models, side by side</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Model</th><th>Main players</th><th>Spectrum</th><th>Phones</th><th>What works today</th><th>Status, Nov 2026</th></tr></thead>
+    <tbody>
+      <tr><td>Carrier spectrum, LEO</td><td>SpaceX Starlink with T-Mobile (T-Satellite), Rogers, One NZ, KDDI, Telstra, O2, Entel and others</td><td>The partner carrier's mobile spectrum; SpaceX also bought EchoStar's AWS-4 and H-block licenses for its next generation</td><td>Many recent LTE phones</td><td>Texting, photos, selected apps and WhatsApp calling; no native voice yet</td><td><span class="pill live">Live in many markets</span></td></tr>
+      <tr><td>Big-antenna broadband, LEO</td><td>AST SpaceMobile with AT&amp;T, Verizon, Vodafone, Rakuten, Bell, TELUS</td><td>Partner carriers' spectrum</td><td>Unmodified phones; no app or special antenna</td><td>Demos of voice, video and broadband; AT&amp;T showed tower-to-satellite handoff in Nov 2026</td><td><span class="pill soon">Not on sale yet</span></td></tr>
+      <tr><td>Satellite spectrum, standards-based</td><td>Skylo (with Viasat's L-band satellites) for Pixel, Samsung, Verizon; Apple with Globalstar</td><td>Licensed mobile-satellite (MSS) spectrum owned by satellite operators</td><td>Skylo: phones with 3GPP Release 17 NTN chips, e.g. Pixel 9 and later (not 9a), Galaxy S26. Apple: iPhone 14 and later</td><td>Emergency SOS and text messaging</td><td><span class="pill live">Live on selected phones</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">"Live" means commercially available somewhere, not everywhere. Features vary by carrier, country and phone.</p>
+</div></section>
+
+<section class="band" id="market"><div class="wrap">
+  <h2>Who it's for: target markets</h2>
+  <p class="sub">Direct-to-cell sells best where land is big, people are spread out and the cost of being offline is high. Ookla's March 2026 data shows where it's actually used.</p>
+  <div class="mk">
+    <div class="mkchart">
+      <h3>Share of global D2D connections, March 2026</h3>
+      <div id="geo"></div>
+      <p class="note">Ookla Speedtest Intelligence. Remaining share is spread across Japan, New Zealand, the UK, Peru, Ukraine, the Philippines and others.</p>
+    </div>
+    <div class="seg">
+      <div class="sg"><h3>Rural and remote consumers</h3><p>Farms, small towns and highways outside tower coverage. In New Zealand, satellite texting covers about 40% of the landmass that towers don't reach.</p></div>
+      <div class="sg"><h3>Emergencies and disasters</h3><p>When towers fail, satellite keeps people reachable. After the June 2026 Mindanao earthquake, Globe connected 150,000+ people through D2D.</p></div>
+      <div class="sg"><h3>Outdoor, travel and maritime</h3><p>Parks, trails and coastal waters. T-Mobile says T-Satellite is used mostly in national parks; One NZ covers up to 85 nautical miles offshore.</p></div>
+      <div class="sg"><h3>Enterprise, field teams and IoT</h3><p>Agriculture, mining, logistics, utilities and public safety: workers and sensors that operate beyond the network edge. This is where paid tiers are most likely.</p></div>
+    </div>
+  </div>
+  <p class="note"><b>Best-fit geographies:</b> large countries with low-density interiors (US, Canada, Australia, Brazil), long or mountainous countries (Chile, Peru), archipelagos (Philippines, Japan, New Zealand) and markets with thin tower coverage (much of Africa).</p>
+</div></section>
+
+<section class="band alt" id="trend"><div class="wrap">
+  <h2>Adoption: wide reach, thin usage, steep forecasts</h2>
+  <div class="kp3">
+    <div class="kpi"><b>+24.5%</b><span>growth in D2D connections measured by Ookla, Jul 2025 – Mar 2026</span></div>
+    <div class="kpi"><b>~7.4M</b><span>monthly unique devices on Starlink's direct-to-cell service in ~30 countries (Mar 2026)</span></div>
+    <div class="kpi"><b>&lt;1.5%</b><span>of mobile subscribers using D2D, even in the leading markets</span></div>
+  </div>
+  <div class="trendgrid">
+    <div>
+      <h3>Satellite operators' D2D revenue, base case ($ billions)</h3>
+      <div class="fig2" id="rev" role="img" aria-label="D2D revenue grows from 0.91 billion dollars in 2025 to 3.79 billion in 2030"></div>
+      <p class="note">2025 and 2030 are the report's figures; years between follow its 33% annual growth rate. Satellite operators' wholesale revenue only, not what mobile operators charge customers.</p>
+    </div>
+    <div>
+      <h3>What the forecasts say</h3>
+      <ul>
+        <li><b>Revenue:</b> Analysys Mason expects D2D revenues to double every year to 2030; one October 2026 report sizes satellite operators' wholesale D2D revenue at $0.91B in 2025, rising to $3.79B by 2030.</li>
+        <li><b>Connections:</b> ABI Research projects 5.5M D2C connections by end-2026, growing to 220M by 2035, with up to 1.5B satellite-ready phones as new chipsets roll out.</li>
+        <li><b>Usage reality:</b> Japan's docomo counted 5M connected users within ten weeks of launch, yet Japan shows some of the lowest sustained activity. Reach comes fast; habits come slowly.</li>
+        <li><b>Footprint:</b> D2D was commercially live in 15 countries in February 2026, with 61 more planning, testing or announcing services.</li>
+      </ul>
+      <p class="note">Forecasts differ by scope (wholesale vs retail, consumer vs IoT), so compare growth rates rather than absolute totals.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="outcomes"><div class="wrap">
+  <h2>Business outcomes for mobile operators where direct-to-cell is live</h2>
+  <p class="sub">Early direct revenue is small (an analyst survey puts the uplift for early adopters at about 1% in 2026). The bigger value sits in retention, resilience and the towers you don't have to build.</p>
+  <div class="oc">
+    <div class="o"><h3>Revenue</h3><ul><li>Paid add-ons or premium-plan bundles (T-Satellite: $10/month)</li><li>Enterprise and IoT tiers for field teams, fleets and sensors</li><li>Maritime, travel and roaming packs</li><li>Wholesale to MVNOs and public-safety agencies</li></ul></div>
+    <div class="o"><h3>Retention and acquisition</h3><ul><li>"Works almost everywhere" as a switching reason</li><li>Free inclusion as churn defense (KDDI, docomo, SoftBank, One NZ)</li><li>Stronger positioning with rural and outdoor segments</li></ul></div>
+    <div class="o"><h3>Cost avoidance</h3><ul><li>Serve the last few percent of traffic and land without new towers (AT&amp;T calls it the ~2% of "corner cases")</li><li>Meet coverage obligations more cheaply in remote areas</li><li>Faster coverage: months via partnership vs years of builds</li></ul></div>
+    <div class="o"><h3>Resilience and better decisions</h3><ul><li>Service continuity in disasters, which regulators and governments value</li><li>Satellite traffic shows where demand exists beyond the network, a demand map for the next terrestrial sites</li><li>Partnership choice (exclusive, multi-supplier or joint venture) shapes long-term control of the customer</li></ul></div>
+  </div>
+
+  <div class="calc" id="calc">
+    <div>
+      <h3>What it could be worth to one operator</h3>
+      <p class="note">Illustrative model with sample inputs. Change them to your market.</p>
+      <label>Mobile subscribers (millions)<input id="i1" type="number" min="0" step="0.5" value="10"></label>
+      <label>Share who pay for satellite (%)<input id="i2" type="number" min="0" max="100" step="0.5" value="5"></label>
+      <label>Monthly add-on price ($)<input id="i3" type="number" min="0" step="0.5" value="5"></label>
+      <label>Monthly ARPU ($)<input id="i4" type="number" min="0" step="1" value="20"></label>
+      <label>Monthly churn reduction among users who have it (pp)<input id="i5" type="number" min="0" step="0.05" value="0.1"></label>
+      <label>Share of base that has it, paid or free (%)<input id="i6" type="number" min="0" max="100" step="1" value="30"></label>
+    </div>
+    <div class="out">
+      <div><span>Add-on revenue per year</span><b id="o1"></b></div>
+      <div><span>Revenue kept by lower churn, per year</span><b id="o2"></b></div>
+      <div class="tot"><span>Total annual value</span><b id="o3"></b></div>
+      <p class="note">Retained revenue counts customers who would have left and instead stayed (assumes, on average, half a year of extra billing each). Excludes cost avoidance, which depends on each network's build plan.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>Milestones</h2>
+    <ul class="tl">
+      <li><b>Mar 2024</b> FCC adopts the Supplemental Coverage from Space framework</li>
+      <li><b>Jul 2025</b> T-Mobile launches T-Satellite with Starlink</li>
+      <li><b>Sep 2025</b> SpaceX agrees to buy EchoStar's AWS-4 and H-block spectrum for about $17B</li>
+      <li><b>Oct 2025</b> T-Satellite adds data for selected apps</li>
+      <li><b>Apr 2026</b> Amazon announces it will acquire Globalstar, which runs Apple's satellite features</li>
+      <li><b>May 2026</b> AT&amp;T, T-Mobile and Verizon announce a joint venture to pool spectrum for D2D</li>
+      <li><b>Aug 2026</b> AST SpaceMobile launches BlueBirds 11 to 13; Lynk and Omnispace merge as Elveo Mobile; Airtel launches Starlink Mobile in DR Congo</li>
+      <li><b>Nov 2026</b> AT&amp;T and AST demonstrate tower-to-satellite handoff</li>
+      <li class="f"><b>Early 2028</b> Deutsche Telekom targets Starlink V2 service in Europe</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Strategic watch-outs for carriers</h2>
+    <ul>
+      <li><b>Coverage becomes a product, not a map.</b> "Works almost anywhere outdoors" is now something carriers can sell, either bundled into premium plans or as an add-on (T-Satellite is $10 a month).</li>
+      <li><b>Satellite complements towers; it doesn't replace them.</b> It fits highways, rural areas, parks, disasters and IoT, not dense cities or indoor capacity.</li>
+      <li><b>The partnership model is the strategy.</b> Exclusive (T-Mobile and Starlink), multi-carrier (AST) and phone-maker-led (Skylo, Apple) models split value, data and the customer relationship differently.</li>
+      <li><b>Watch who owns the spectrum.</b> With its own licenses, a satellite operator can sell directly to consumers, as Starlink Mobile now does in DR Congo. Carriers need to decide whether it's a partner or a competitor.</li>
+      <li><b>Latin America is next.</b> By December 2025, 15 operators in the region had at least one satellite partnership, and Entel already offers Starlink direct-to-cell in Chile and Peru.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>FCC, <a href="https://docs.fcc.gov/public/attachments/FCC-24-28A1.pdf">Single Network Future: Supplemental Coverage from Space</a>, Report and Order, adopted March 14, 2024</li>
+    <li>TS2, <a href="https://ts2.space/en/satellite-telephony-smartphone-services-november-2026-report/">Satellite telephony and smartphone services: November 2026</a> (status of Starlink, AST, Skylo, Apple/Globalstar, Lynk, Deutsche Telekom)</li>
+    <li>TechCrunch, <a href="https://techcrunch.com/2025/09/08/spacex-strikes-17b-deal-to-buy-echostars-spectrum-for-starlinks-direct-to-phone-service/">SpaceX strikes $17B deal to buy EchoStar's spectrum</a>, Sept 8, 2025</li>
+    <li>Viasat, <a href="https://www.viasat.com/news/latest-news/corporate/2023/viasat-and-skylo-technologies-launch-first-global-direct-to-device-network/">Viasat and Skylo launch first global direct-to-device network</a>, Nov 16, 2023</li>
+    <li>TechyOrker, <a href="https://techyorker.com/ast-spacemobile-phone-compatibility-and-carrier-support-whats-confirmed/">AST SpaceMobile: phones, carriers and launch status</a> (Nov 21, 2026) and FreeISPInfo, <a href="https://freeispinfo.com/plans/direct-to-cell-satellite-internet-plans-compared-starlink-ast-spacemobile-t-mobile/">Direct-to-cell plans compared</a></li>
+    <li>GSMA, <a href="https://www.gsma.com/about-us/regions/latin-america-and-the-caribbean/gsma-m360-latam-2026-en/">Mobile Economy Latin America 2026</a></li>
+  <li>Ookla, <a href="https://www.ookla.com/articles/measuring-the-direct-to-device-d2d-marketplace-2026">Measuring the D2D marketplace, 2026</a>, via <a href="https://www.advanced-television.com/2026/04/21/analysis-us-leads-in-d2d-connections/">Advanced Television</a> and <a href="https://techblog.comsoc.org/?p=1076066">IEEE ComSoc</a>; Ookla APAC D2D analysis via <a href="https://www.communicationstoday.co.in/?p=417644">Communications Today</a>; Globe earthquake data via <a href="https://www.accc.gov.au/system/files/accc-aer-regulatory-conference-affandy-johans-presentation_0.pdf">Ookla at ACCC</a></li>
+    <li>Starlink direct-to-cell devices (SpaceX S-1, Mar 2026), via <a href="https://leosatnetwork.com/blog/starlink-in-numbers-q3-2026">LeoSatNetwork</a></li>
+    <li>Analysys Mason forecast, via <a href="https://www.advanced-television.com/2026/05/19/forecast-d2d-revenues-to-double-yoy-to-2030/">Advanced Television</a>; <a href="https://www.researchandmarkets.com/reports/6290486/satellite-direct-to-device-d2d-market">Research and Markets</a>, Satellite D2D Market Forecast to 2030 (Oct 2026); ABI Research forecast via <a href="https://newspaceeconomy.ca/2026/03/31/direct-to-device-ast-spacemobile-and-the-market-for-satellite-cellular-connectivity/">New Space Economy</a></li>
+    <li>One NZ, <a href="https://media.one.nz/satelliteyearone">One year of One NZ Satellite</a> and <a href="https://one.nz/business/digital-insights/canstar-innovation-excellence-award-2026-satellite/">Canstar award</a>; T-Mobile usage remarks via <a href="https://www.fierce-network.com/wireless/t-mobile-ceo-draws-hard-no-spacex-mvno">Fierce Network</a>; AT&amp;T "corner cases" via <a href="https://www.fierce-network.com/wireless/att-beats-q2-expectations-finishes-strong-wireless">Fierce Network</a>; US carrier JV via <a href="https://www.lightreading.com/satellite/t-mobile-looks-to-new-jv-for-d2d-but-still-tied-to-starlink">Light Reading</a></li>
+</ul>
+  <p class="note">Status changes fast; check each provider's own page for current availability.</p>
+</div></section>
+
+<script>
+{
+const M=[
+ {t:"Carrier spectrum",w:"SpaceX Starlink + T-Mobile and other carriers",orbit:"Low Earth orbit · a few hundred km",sat:"Satellite = cell tower in space",spec:"carrier's own spectrum",phone:"no satellite hardware",big:false,
+  d:[["Spectrum","Leased from the partner carrier (FCC SCS in the US)"],["Phones","Many recent LTE phones"],["Today","Texts, photos, selected apps, WhatsApp calls"],["Status","Live in many markets"]]},
+ {t:"Big-antenna broadband",w:"AST SpaceMobile + AT&T, Verizon, Vodafone, Rakuten",orbit:"Low Earth orbit · very large antennas",sat:"Huge antenna for real broadband",spec:"carrier's own spectrum",phone:"no app, no special antenna",big:true,
+  d:[["Spectrum","Partner carriers' spectrum"],["Phones","Unmodified smartphones"],["Today","Voice, video and data demos"],["Status","Not commercially on sale (Nov 2026)"]]},
+ {t:"Satellite spectrum",w:"Skylo (Pixel, Samsung, Verizon) · Apple + Globalstar",orbit:"Geostationary · ~36,000 km (Skylo) or LEO (Globalstar)",sat:"Satellite operator's network",spec:"satellite (MSS) spectrum",phone:"needs a satellite-ready chip",big:false,
+  d:[["Spectrum","Licensed mobile-satellite (MSS) bands"],["Phones","Satellite-ready chips: Pixel 9+, Galaxy S26, iPhone 14+"],["Today","Emergency SOS and texting"],["Status","Live on selected phones"]]}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const set=i=>{const m=M[i];
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.i==i));
+  $('fT').textContent=m.t;$('fW').textContent=m.w;
+  $('fD').innerHTML=m.d.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('orbitLbl').textContent=m.orbit;$('satLbl').textContent=m.sat;$('specLbl').textContent=m.spec;$('phoneLbl').textContent=m.phone;
+  const w=m.big?86:56;$('panelL').setAttribute('x',-22-w);$('panelL').setAttribute('width',w);$('panelR').setAttribute('width',w);
+  $('panelL').setAttribute('height',m.big?40:24);$('panelR').setAttribute('height',m.big?40:24);$('panelL').setAttribute('y',m.big?-20:-12);$('panelR').setAttribute('y',m.big?-20:-12);
+  $('sat').setAttribute('transform',i==2?'translate(400 84)':'translate(400 108)');
+};
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(+b.dataset.i)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('.tabs button')];const c=bs.findIndex(b=>b.getAttribute('aria-selected')==='true');let n=null;if(e.key==='ArrowRight')n=(c+1)%3;if(e.key==='ArrowLeft')n=(c+2)%3;if(n!==null){set(n);bs[n].focus();e.preventDefault()}});
+set(0);
+/*DATA d2d_share_by_country*/const d2d_share_by_country=[["United States", 45.9], ["Australia", 18.1], ["Chile", 10.0], ["Canada", 9.8]];/*END d2d_share_by_country*/
+const geo=d2d_share_by_country,geoMax=Math.max(...geo.map(r=>r[1]));
+$('geo').innerHTML=geo.map(([c,v])=>`<div class="gr"><span>${esc(c)}</span><div class="t"><i style="width:${(v/geoMax*100).toFixed(1)}%"></i></div><span class="v">${v.toFixed(1)}%</span></div>`).join('');
+/*DATA revenue_forecast*/const revenue_forecast=[[2025, 0.91, 1], [2026, 1.21, 0], [2027, 1.61, 0], [2028, 2.14, 0], [2029, 2.85, 0], [2030, 3.79, 1]];/*END revenue_forecast*/
+const rv=revenue_forecast;
+const rs=$('rev');
+const draw=()=>{const W=rs.clientWidth,H=rs.clientHeight;if(!W)return;const L=40,R=10,T=26,B=28,bw=(W-L-R)/rv.length;const y=v=>H-B-(v/4)*(H-T-B);
+ let g=[0,1,2,3,4].map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".6">${t}</text>`).join('');
+ g+=rv.map(([yr,v,real],i)=>{const x=L+i*bw+bw*.18,w=bw*.64;return `<rect x="${x}" y="${y(v)}" width="${w}" height="${H-B-y(v)}" rx="4" fill="${real?'#1F3A5F':'#1F3A5F'}" fill-opacity="${real?1:.45}"/><text x="${x+w/2}" y="${y(v)-7}" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">${v.toFixed(2)}</text><text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">${yr}</text>`}).join('');
+ rs.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="color:var(--ink)">${g}</svg>`};
+const ro=new ResizeObserver(draw);ro.observe(rs);
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+const fm=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':'$'+(v/1e6).toFixed(1)+'M';
+const calc=()=>{const subs=num('i1')*1e6,att=num('i2')/100,price=num('i3'),arpu=num('i4'),cr=num('i5')/100,has=num('i6')/100;
+ const add=subs*att*price*12, kept=subs*has*cr*12*arpu*6;
+ $('o1').textContent=fm(add);$('o2').textContent=fm(kept);$('o3').textContent=fm(add+kept)};
+['i1','i2','i3','i4','i5','i6'].forEach(id=>$(id).addEventListener('input',calc));calc();
+}
+</script>
+</body>
+</html>
